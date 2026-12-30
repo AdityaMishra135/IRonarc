@@ -67,21 +67,9 @@ AnyKernel3 uses `split_boot` / `flash_boot`, so your ramdisk and root remain unt
 
 ---
 
-## Key Changes
-
-- `Makefile`: `NAME = IRonarc` (`5.10.226`)
-- `arch/arm64/configs/gki_defconfig`: `CONFIG_LOCALVERSION="-android12-9-IRonarc"`, `# CONFIG_LOCALVERSION_AUTO is not set`
-- `build.config.common`: defaults `KBUILD_BUILD_USER=IRONHIDE`, `KBUILD_BUILD_HOST=IRonarc`, `LOCALVERSION=""`
-- `include/uapi/linux/close_range.h`, `fs/file.c`: KMI-safe backport of `CLOSE_RANGE_CLOEXEC`
-- `build_ironarc.sh`, `anykernel/anykernel.sh`: versioned AnyKernel3 packaging and clean flash output
-- `.github/workflows/build-ironarc.yml`: CI workflow with `release_version` support and Full LTO swapfile
-
-Upstream Android Common Kernel documentation is preserved in [`README.android.md`](README.android.md).
-
----
-
 ## Credits
 
 - **IRONHIDE** — Maintainer & builder
+- **Sky Aosp Devs** — Base credit
 - [`android.googlesource.com/kernel/common`](https://android.googlesource.com/kernel/common) — Android Common Kernel (`android12-5.10`)
 - [AnyKernel3](https://github.com/osm0sis/AnyKernel3) — osm0sis
