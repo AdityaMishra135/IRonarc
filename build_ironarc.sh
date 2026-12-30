@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # Build script for IRonarc Kernel (Linux 5.10.226-android12-9-IRonarc) by IRONHIDE
-# Exact base: AOSP android12-5.10-2024-11_r3 (4968e29b7f9287a83b91a18cb497dca5c34f8506)
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -18,6 +17,12 @@ SKIP_ANYKERNEL="${SKIP_ANYKERNEL:-0}"
 ANYKERNEL_REPO="${ANYKERNEL_REPO:-https://github.com/osm0sis/AnyKernel3.git}"
 ANYKERNEL_DIR="${ANYKERNEL_DIR:-${ROOT_DIR}/AnyKernel3}"
 CLANG_DIR="${CLANG_DIR:-}"
+RELEASE_VERSION="${RELEASE_VERSION:-v1.0}"
+RELEASE_DATE="${RELEASE_DATE:-$(date -u +%Y%m%d)}"
+
+# Sanitize version string for safe filenames
+RELEASE_VERSION="${RELEASE_VERSION// /-}"
+RELEASE_VERSION="${RELEASE_VERSION//\//-}"
 
 export ARCH=arm64
 export SUBARCH=arm64
@@ -51,21 +56,21 @@ KVERSION="$(awk -F'= *' '/^VERSION *=/ {print $2; exit}' Makefile)"
 KPATCHLEVEL="$(awk -F'= *' '/^PATCHLEVEL *=/ {print $2; exit}' Makefile)"
 KSUBLEVEL="$(awk -F'= *' '/^SUBLEVEL *=/ {print $2; exit}' Makefile)"
 FULL_VER="${KVERSION}.${KPATCHLEVEL}.${KSUBLEVEL}"
-BUILD_DATE="$(date -u +%Y%m%d-%H%M)"
+RELEASE_ID="${KERNEL_NAME}-${FULL_VER}_${RELEASE_DATE}-${RELEASE_VERSION}"
 
 cat <<'BANNER'
 ============================================================
- ___ ____
-|_ _|  _ \ ___  _ __   __ _ _ __ ___
- | || |_) / _ \| '_ \ / _` | '__/ __|
- | ||  _ < (_) | | | | (_| | | | (__
-|___|_| \_\___/|_| |_|\__,_|_|  \___|
+  ___ ____
+ |_ _|  _ \ ___  _ __   __ _ _ __ ___
+  | || |_) / _ \| '_ \ / _` | '__/ __|
+  | ||  _ < (_) | | | | (_| | | | (__
+ |___|_| \_\___/|_| |_|\__,_|_|  \___|
 ============================================================
 BANNER
-echo "  Kernel      : ${KERNEL_NAME} (${FULL_VER}-android12-9)"
-echo "  Builder     : ${KBUILD_BUILD_USER}@${KBUILD_BUILD_HOST}"
-echo "  Base Credit : Venkat3620"
-echo "  AOSP Tag    : android12-5.10-2024-11_r3 (4968e29b7f92)"
+echo "  Kernel      : ${KERNEL_NAME} Kernel (${FULL_VER})"
+echo "  Release     : ${RELEASE_VERSION} (${RELEASE_DATE})"
+echo "  Package     : ${RELEASE_ID}.zip"
+echo "  Maintainer  : ${KBUILD_BUILD_USER}@${KBUILD_BUILD_HOST}"
 echo "  Jobs        : ${JOBS}"
 echo "  Clang       : $(clang --version | head -n 1)"
 echo "  Out dir     : ${OUT_DIR}"
@@ -118,14 +123,17 @@ if [[ ! -d "${ANYKERNEL_DIR}" ]]; then
 fi
 
 if [[ -f "${ROOT_DIR}/anykernel/anykernel.sh" ]]; then
-    cp -f "${ROOT_DIR}/anykernel/anykernel.sh" "${ANYKERNEL_DIR}/anykernel.sh"
+    sed \
+        -e "s#__IRONARC_VERSION__#${RELEASE_VERSION}#g" \
+        -e "s#__IRONARC_DATE__#${RELEASE_DATE}#g" \
+        "${ROOT_DIR}/anykernel/anykernel.sh" > "${ANYKERNEL_DIR}/anykernel.sh"
     chmod +x "${ANYKERNEL_DIR}/anykernel.sh"
 fi
 
 rm -f "${ANYKERNEL_DIR}"/Image* "${ANYKERNEL_DIR}"/*.dtb "${ANYKERNEL_DIR}"/*.dtbo "${ANYKERNEL_DIR}"/*.zip
 cp -f "${BOOT_OUT}/Image" "${ANYKERNEL_DIR}/Image"
 
-ZIP_NAME="${KERNEL_NAME}-${FULL_VER}-android12-9-${BUILD_DATE}.zip"
+ZIP_NAME="${RELEASE_ID}.zip"
 (
     cd "${ANYKERNEL_DIR}"
     zip -r9 "${DIST_DIR}/${ZIP_NAME}" . \
@@ -134,7 +142,8 @@ ZIP_NAME="${KERNEL_NAME}-${FULL_VER}-android12-9-${BUILD_DATE}.zip"
 
 echo "============================================================"
 echo "  Build complete!"
-echo "  Release : ${KERNEL_RELEASE}"
+echo "  Kernel  : ${KERNEL_RELEASE}"
+echo "  Release : ${RELEASE_VERSION} (${RELEASE_DATE})"
 echo "  Zip     : ${DIST_DIR}/${ZIP_NAME}"
 echo "============================================================"
 ls -lh "${DIST_DIR}"

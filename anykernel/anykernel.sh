@@ -1,11 +1,11 @@
 ### AnyKernel3 Ramdisk Mod Script
 ## osm0sis @ xda-developers
-## Configured for IRonarc Kernel (5.10.226-android12-9-IRonarc) by IRONHIDE
+## IRonarc Kernel by IRONHIDE
 
 ### AnyKernel setup
 # global properties
 properties() { '
-kernel.string=IRonarc Kernel (5.10.226-android12-9-IRonarc) by IRONHIDE
+kernel.string=IRonarc Kernel 5.10.226 | __IRONARC_VERSION__ | by IRONHIDE
 do.devicecheck=0
 do.modules=0
 do.systemless=1
@@ -33,14 +33,16 @@ PATCH_VBMETA_FLAG=auto;
 . tools/ak3-core.sh;
 
 ui_print " ";
-ui_print " ___ ____";
-ui_print "|_ _|  _ \\ ___  _ __   __ _ _ __ ___";
-ui_print " | || |_) / _ \\| '_ \\ / _\` | '__/ __|";
-ui_print " | ||  _ < (_) | | | | (_| | | | (__";
-ui_print "|___|_| \\_\\___/|_| |_|\\__,_|_|  \\___|";
+ui_print "  ___ ____";
+ui_print " |_ _|  _ \\ ___  _ __   __ _ _ __ ___";
+ui_print "  | || |_) / _ \\| '_ \\ / _\` | '__/ __|";
+ui_print "  | ||  _ < (_) | | | | (_| | | | (__";
+ui_print " |___|_| \\_\\___/|_| |_|\\__,_|_|  \\___|";
 ui_print " ";
-ui_print "  IRonarc 5.10.226-android12-9 by IRONHIDE";
-ui_print "  Kernel Base Credit: Venkat3620";
+ui_print "  IRonarc Kernel | Linux 5.10.226";
+ui_print "  Version    : 5.10.226-android12-9-IRonarc";
+ui_print "  Release    : __IRONARC_VERSION__ (__IRONARC_DATE__)";
+ui_print "  Maintainer : IRONHIDE";
 ui_print " ";
 
 # boot install (split_boot/flash_boot leaves init_boot/ramdisk untouched)

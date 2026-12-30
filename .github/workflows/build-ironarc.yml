@@ -1,8 +1,13 @@
-name: Build IRonarc 5.10.226 Kernel
+name: Build IRonarc Kernel
 
 on:
   workflow_dispatch:
     inputs:
+      release_version:
+        description: "Release version tag (e.g. v1.0, v1.1)"
+        required: false
+        default: "v1.0"
+        type: string
       build_modules:
         description: "Also compile GKI kernel modules"
         required: false
@@ -28,7 +33,7 @@ env:
 
 jobs:
   build:
-    name: Build IRonarc (5.10.226-android12-9)
+    name: Build IRonarc 5.10.226
     runs-on: ubuntu-24.04
     timeout-minutes: 90
 
@@ -60,10 +65,20 @@ jobs:
           free -h
           df -h /
 
-      - name: Checkout IRonarc 5.10.226 source
+      - name: Checkout IRonarc source
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
+
+      - name: Compute release metadata
+        run: |
+          REL_VER="${{ inputs.release_version || 'v1.0' }}"
+          REL_VER="${REL_VER// /-}"
+          REL_VER="${REL_VER//\//-}"
+          REL_DATE="$(date -u +%Y%m%d)"
+          echo "RELEASE_VERSION=${REL_VER}" >> "$GITHUB_ENV"
+          echo "RELEASE_DATE=${REL_DATE}" >> "$GITHUB_ENV"
+          echo "ARTIFACT_NAME=IRonarc-5.10.226_${REL_DATE}-${REL_VER}" >> "$GITHUB_ENV"
 
       - name: Install build dependencies
         run: |
@@ -87,18 +102,20 @@ jobs:
           mkdir -p "toolchain/clang-${CLANG_VERSION}"
           curl -sSL "${CLANG_URL}" | tar -xz -C "toolchain/clang-${CLANG_VERSION}"
 
-      - name: Build IRonarc 5.10.226 Kernel
+      - name: Build IRonarc Kernel
         env:
           BUILD_MODULES: ${{ inputs.build_modules && '1' || '0' }}
           CLANG_DIR: ${{ github.workspace }}/toolchain/clang-${{ env.CLANG_VERSION }}
+          RELEASE_VERSION: ${{ env.RELEASE_VERSION }}
+          RELEASE_DATE: ${{ env.RELEASE_DATE }}
         run: |
           chmod +x build_ironarc.sh
           ./build_ironarc.sh
 
-      - name: Upload IRonarc 5.10.226 artifacts
+      - name: Upload IRonarc artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: IRonarc-5.10.226-android12-9
+          name: ${{ env.ARTIFACT_NAME }}
           path: out/dist/*
           if-no-files-found: error
           retention-days: 30
