@@ -23,7 +23,7 @@ KSUN_DIR="${KSUN_DIR:-${ROOT_DIR}/KernelSU-Next}"
 ENABLE_KSUN="${ENABLE_KSUN:-1}"
 CLANG_DIR="${CLANG_DIR:-}"
 RELEASE_DATE="${RELEASE_DATE:-$(date -u +%Y%m%d)}"
-RELEASE_TAG="${RELEASE_TAG:-gki}"
+RELEASE_TAG="${RELEASE_TAG:-powersaver}"
 
 export ARCH=arm64
 export SUBARCH=arm64

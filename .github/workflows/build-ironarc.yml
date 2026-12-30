@@ -12,6 +12,7 @@ on:
     branches:
       - IRonarc
       - IRonarc-5.10.276
+      - IRonarc-PowerSaver
     paths-ignore:
       - "README.md"
       - "README.android.md"
@@ -29,7 +30,7 @@ env:
 
 jobs:
   build:
-    name: Build IRonarc 5.10.276
+    name: Build IRonarc PowerSaver (5.10.276)
     runs-on: ubuntu-24.04
     timeout-minutes: 90
 
@@ -73,9 +74,10 @@ jobs:
           KSUB="$(awk -F'= *' '/^SUBLEVEL *=/ {print $2; exit}' Makefile)"
           FULL_VER="${KVER}.${KPAT}.${KSUB}"
           REL_DATE="$(date -u +%Y%m%d)"
+          REL_TAG="powersaver"
           echo "RELEASE_DATE=${REL_DATE}" >> "$GITHUB_ENV"
-          echo "RELEASE_TAG=gki" >> "$GITHUB_ENV"
-          echo "ARTIFACT_NAME=IRonarc-${FULL_VER}_${REL_DATE}_gki" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=${REL_TAG}" >> "$GITHUB_ENV"
+          echo "ARTIFACT_NAME=IRonarc-${FULL_VER}_${REL_DATE}_${REL_TAG}" >> "$GITHUB_ENV"
 
       - name: Install build dependencies
         run: |

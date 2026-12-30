@@ -39,7 +39,7 @@ ui_print "  | || |_) / _ \\| '_ \\ / _\` | '__/ __|";
 ui_print "  | ||  _ < (_) | | | | (_| | | | (__";
 ui_print " |___|_| \\_\\___/|_| |_|\\__,_|_|  \\___|";
 ui_print " ";
-ui_print "  IRonarc Kernel | Linux 5.10.276";
+ui_print "  IRonarc PowerSaver | Linux 5.10.276";
 ui_print "  Version    : __IRONARC_RELEASE__";
 ui_print "  Date       : __IRONARC_DATE__";
 ui_print "  Maintainer : IRONHIDE";
