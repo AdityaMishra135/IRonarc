@@ -55,6 +55,7 @@ Back up your current `boot` partition first! Extract the outer GitHub Actions ar
 ## Changes From Upstream
 
 - `Makefile`: `NAME = IRonarc` (version remains `5.10.226`)
+- `include/uapi/linux/close_range.h`, `fs/file.c`: Backported `CLOSE_RANGE_CLOEXEC` (`1U << 2`) from Linux 5.11 (KMI-safe) so Android 15/16/17 `posix_spawn(..., POSIX_SPAWN_CLOEXEC_DEFAULT)` calls work without `EINVAL` / exit `127`
 - `arch/arm64/configs/gki_defconfig`: `CONFIG_LOCALVERSION="-android12-9-IRonarc"` and `# CONFIG_LOCALVERSION_AUTO is not set` (keeps exact `android12-9` KVER prefix with no `-g<sha>`/`-dirty`)
 - `build.config.common`: defaults `KBUILD_BUILD_USER=IRONHIDE`, `KBUILD_BUILD_HOST=IRonarc`, `LOCALVERSION=""`
 - `build_ironarc.sh`: local build and AnyKernel3 packaging script (`clang-r416183b`)
