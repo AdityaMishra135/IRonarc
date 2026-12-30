@@ -16,6 +16,11 @@ BUILD_MODULES="${BUILD_MODULES:-0}"
 SKIP_ANYKERNEL="${SKIP_ANYKERNEL:-0}"
 ANYKERNEL_REPO="${ANYKERNEL_REPO:-https://github.com/osm0sis/AnyKernel3.git}"
 ANYKERNEL_DIR="${ANYKERNEL_DIR:-${ROOT_DIR}/AnyKernel3}"
+KSUN_REPO="${KSUN_REPO:-https://github.com/pershoot/KernelSU-Next.git}"
+KSUN_BRANCH="${KSUN_BRANCH:-dev-susfs}"
+KSUN_COMMIT="${KSUN_COMMIT:-f2402dfda086f6bc08e1a6911ec737cc093c3ff5}"
+KSUN_DIR="${KSUN_DIR:-${ROOT_DIR}/KernelSU-Next}"
+ENABLE_KSUN="${ENABLE_KSUN:-1}"
 CLANG_DIR="${CLANG_DIR:-}"
 RELEASE_DATE="${RELEASE_DATE:-$(date -u +%Y%m%d)}"
 RELEASE_TAG="${RELEASE_TAG:-gki}"
@@ -39,6 +44,20 @@ fi
 if ! command -v clang >/dev/null 2>&1; then
     echo "ERROR: clang not found. Install AOSP clang-r416183b or set CLANG_DIR." >&2
     exit 1
+fi
+
+if [[ "${ENABLE_KSUN}" == "1" ]]; then
+    if [[ ! -d "${KSUN_DIR}/.git" ]]; then
+        echo "[IRonarc] Cloning KernelSU-Next (${KSUN_BRANCH}) from ${KSUN_REPO}..."
+        git clone --no-single-branch -b "${KSUN_BRANCH}" "${KSUN_REPO}" "${KSUN_DIR}"
+    fi
+    if ! git -C "${KSUN_DIR}" cat-file -e "${KSUN_COMMIT}^{commit}" 2>/dev/null; then
+        git -C "${KSUN_DIR}" fetch --tags origin "${KSUN_BRANCH}"
+    fi
+    git -C "${KSUN_DIR}" checkout -f -B "${KSUN_BRANCH}" "${KSUN_COMMIT}"
+    KSUN_REL="$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "${KSUN_DIR}/kernel" "${ROOT_DIR}/drivers")"
+    ln -sfn "${KSUN_REL}" "${ROOT_DIR}/drivers/kernelsu"
+    echo "[IRonarc] KernelSU-Next ready at $(git -C "${KSUN_DIR}" rev-parse --short HEAD) (${KSUN_BRANCH})"
 fi
 
 if [[ "${CLEAN}" == "1" ]]; then
@@ -67,6 +86,7 @@ echo "  Kernel      : ${KERNEL_NAME} Kernel (${FULL_VER})"
 echo "  Display     : ${RELEASE_ID}"
 echo "  Package     : ${RELEASE_ID}.zip"
 echo "  Maintainer  : ${KBUILD_BUILD_USER}@${KBUILD_BUILD_HOST}"
+echo "  KSUN+SUSFS  : ${ENABLE_KSUN} (${KSUN_BRANCH}@${KSUN_COMMIT:0:7})"
 echo "  Jobs        : ${JOBS}"
 echo "  Clang       : $(clang --version | head -n 1)"
 echo "  Out dir     : ${OUT_DIR}"
@@ -93,6 +113,12 @@ make "${MAKE_FLAGS[@]}" gki_defconfig
 mkdir -p "${OUT_DIR}/include/generated"
 printf '#define IRONARC_PROC_RELEASE "%s"\n' "${RELEASE_ID}" > "${OUT_DIR}/include/generated/ironarc_version.h"
 echo "[IRonarc] Set /proc/version release: ${RELEASE_ID}"
+
+# Generate UAPI headers before compiling so KernelSU-Next preinit runner builds cleanly
+if [[ "${ENABLE_KSUN}" == "1" ]]; then
+    echo "[IRonarc] Generating UAPI headers for KernelSU-Next preinit..."
+    make "${MAKE_FLAGS[@]}" headers
+fi
 
 BUILD_TARGETS=(Image Image.gz Image.lz4)
 if [[ "${BUILD_MODULES}" == "1" ]]; then

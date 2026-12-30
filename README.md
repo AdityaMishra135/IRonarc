@@ -19,6 +19,7 @@ Custom Android 12 GKI kernel (**Linux 5.10.226**, `android12-5.10`, **KMI gen 9*
 ## Highlights
 
 - Clean GKI 5.10 (`android12-9` KMI) compatibility with stock `vendor_dlkm`
+- Built-in **KernelSU-Next** (`dev-susfs`) with **SUSFS v2.4.0** (path/mount/kstat/map/symbol hiding, uname & bootconfig spoofing, open redirect, priority UID filter)
 - Backported **`CLOSE_RANGE_CLOEXEC`** (`1U << 2`) from Linux 5.11 so Android 15/16/17 `posix_spawn(..., POSIX_SPAWN_CLOEXEC_DEFAULT)` calls succeed natively without `-EINVAL` / exit `127`
 - Automated GitHub Actions builds with date-stamped AnyKernel3 packaging (`IRonarc-5.10.226_<YYYYMMDD>_gki.zip`)
 - Dynamic swap allocation for reliable Full LTO linking on CI runners
@@ -62,8 +63,9 @@ RELEASE_DATE=20261230 RELEASE_TAG=gki ./build_ironarc.sh
 1. Back up your current `boot` partition first.
 2. Extract the downloaded GitHub Actions artifact zip.
 3. Flash the inner **`IRonarc-5.10.226_<YYYYMMDD>_gki.zip`** via recovery (TWRP / OrangeFox) or a kernel flasher app.
+4. Install the matching **KernelSU-Next Manager** APK (and optionally the `susfs4ksu` userspace module for SUSFS controls).
 
-AnyKernel3 uses `split_boot` / `flash_boot`, so your ramdisk and root remain untouched.
+AnyKernel3 uses `split_boot` / `flash_boot`, so your ramdisk remains untouched.
 
 ---
 
@@ -72,4 +74,6 @@ AnyKernel3 uses `split_boot` / `flash_boot`, so your ramdisk and root remain unt
 - **IRONHIDE** — Maintainer & builder
 - **Sky Aosp Devs** — Base credit
 - [`android.googlesource.com/kernel/common`](https://android.googlesource.com/kernel/common) — Android Common Kernel (`android12-5.10`)
+- [KernelSU-Next](https://github.com/KernelSU-Next/KernelSU-Next) / [pershoot/KernelSU-Next](https://github.com/pershoot/KernelSU-Next) — Built-in root
+- [susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) — simonpunk (`gki-android12-5.10` v2.4.0)
 - [AnyKernel3](https://github.com/osm0sis/AnyKernel3) — osm0sis

@@ -163,3 +163,7 @@ x509.genkey
 
 # Documentation toolchain
 sphinx_*/
+
+# Build-time KernelSU-Next checkout and symlink
+/KernelSU-Next/
+/drivers/kernelsu
