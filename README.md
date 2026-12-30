@@ -9,7 +9,7 @@ Custom Android 12 GKI kernel (**Linux 5.10.226**, `android12-5.10`, **KMI gen 9*
 - **Kernel Name:** `IRonarc`
 - **Kernel Version:** `5.10.226-android12-9-IRonarc`
 - **Build Identity:** `IRONHIDE@IRonarc`
-- **Branch:** `IRonarc` *(default branch `main` hosts the `6.6.166-IRonarc-4k` tree)*
+- **Branch:** `IRonarc` (default)
 - **Base:** Android Common Kernel `android12-5.10-2024-11_r3` (`4968e29b7f92`)
 - **Toolchain:** AOSP Clang `r416183b` (`LLVM=1 LLVM_IAS=1`, Full LTO, Clang CFI, `MODVERSIONS`)
 
