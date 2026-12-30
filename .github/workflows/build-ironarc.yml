@@ -40,6 +40,7 @@ jobs:
 
       - name: Add swap space for Full LTO link
         run: |
+          swapon --show || true
           AVAIL_GB=$(df -BG / | awk 'NR==2 {sub("G","",$4); print $4}')
           SWAP_GB=20
           if [ "$AVAIL_GB" -lt 45 ]; then
@@ -48,11 +49,14 @@ jobs:
           if [ "$AVAIL_GB" -lt 35 ]; then
             SWAP_GB=12
           fi
-          echo "Allocating ${SWAP_GB}G swapfile (${AVAIL_GB}G free on /)..."
-          sudo fallocate -l "${SWAP_GB}G" /swapfile || sudo dd if=/dev/zero of=/swapfile bs=1G count="${SWAP_GB}" status=progress
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
+          SWAPFILE="/swapfile-ironarc"
+          sudo swapoff "$SWAPFILE" 2>/dev/null || true
+          sudo rm -f "$SWAPFILE"
+          echo "Allocating ${SWAP_GB}G at ${SWAPFILE} (${AVAIL_GB}G free on /)..."
+          sudo fallocate -l "${SWAP_GB}G" "$SWAPFILE" || sudo dd if=/dev/zero of="$SWAPFILE" bs=1G count="${SWAP_GB}" status=progress
+          sudo chmod 600 "$SWAPFILE"
+          sudo mkswap "$SWAPFILE"
+          sudo swapon "$SWAPFILE"
           free -h
           df -h /
 
