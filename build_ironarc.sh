@@ -18,7 +18,7 @@ ANYKERNEL_REPO="${ANYKERNEL_REPO:-https://github.com/osm0sis/AnyKernel3.git}"
 ANYKERNEL_DIR="${ANYKERNEL_DIR:-${ROOT_DIR}/AnyKernel3}"
 KSUN_REPO="${KSUN_REPO:-https://github.com/pershoot/KernelSU-Next.git}"
 KSUN_BRANCH="${KSUN_BRANCH:-dev-susfs}"
-KSUN_COMMIT="${KSUN_COMMIT:-f2402dfda086f6bc08e1a6911ec737cc093c3ff5}"
+KSUN_COMMIT="${KSUN_COMMIT:-3eb37b1053d05cad7d2fc1e03b37a46eb6724935}"
 KSUN_DIR="${KSUN_DIR:-${ROOT_DIR}/KernelSU-Next}"
 ENABLE_KSUN="${ENABLE_KSUN:-1}"
 CLANG_DIR="${CLANG_DIR:-}"
@@ -54,7 +54,12 @@ if [[ "${ENABLE_KSUN}" == "1" ]]; then
     if ! git -C "${KSUN_DIR}" cat-file -e "${KSUN_COMMIT}^{commit}" 2>/dev/null; then
         git -C "${KSUN_DIR}" fetch --tags origin "${KSUN_BRANCH}"
     fi
-    git -C "${KSUN_DIR}" checkout -f -B "${KSUN_BRANCH}" "${KSUN_COMMIT}"
+    if git -C "${KSUN_DIR}" cat-file -e "${KSUN_COMMIT}^{commit}" 2>/dev/null; then
+        git -C "${KSUN_DIR}" checkout -f -B "${KSUN_BRANCH}" "${KSUN_COMMIT}"
+    else
+        echo "[IRonarc] WARN: pinned commit ${KSUN_COMMIT} not found (upstream rebased?); using origin/${KSUN_BRANCH}"
+        git -C "${KSUN_DIR}" checkout -f -B "${KSUN_BRANCH}" "origin/${KSUN_BRANCH}"
+    fi
     KSUN_REL="$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "${KSUN_DIR}/kernel" "${ROOT_DIR}/drivers")"
     ln -sfn "${KSUN_REL}" "${ROOT_DIR}/drivers/kernelsu"
     echo "[IRonarc] KernelSU-Next ready at $(git -C "${KSUN_DIR}" rev-parse --short HEAD) (${KSUN_BRANCH})"
