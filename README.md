@@ -7,7 +7,8 @@
 Custom Android 12 GKI kernel (**Linux 5.10.226**, `android12-5.10`, **KMI gen 9**) for **Xiaomi `sky` / SM4450** (Redmi 12 5G / POCO M6 Pro 5G), maintained and built by **IRONHIDE**.
 
 - **Kernel Name:** `IRonarc`
-- **Kernel Version:** `5.10.226-android12-9-IRonarc`
+- **Display Version (`/proc/version`):** `IRonarc-5.10.226_<YYYYMMDD>_gki`
+- **Underlying `uname -r`:** `5.10.226-android12-9-IRonarc` (kept KMI-safe for Android/BPF/netd/modules)
 - **Build Identity:** `IRONHIDE@IRonarc`
 - **Branch:** `IRonarc` (default)
 - **Base:** Android Common Kernel `android12-5.10-2024-11_r3` (`4968e29b7f92`)
@@ -19,7 +20,7 @@ Custom Android 12 GKI kernel (**Linux 5.10.226**, `android12-5.10`, **KMI gen 9*
 
 - Clean GKI 5.10 (`android12-9` KMI) compatibility with stock `vendor_dlkm`
 - Backported **`CLOSE_RANGE_CLOEXEC`** (`1U << 2`) from Linux 5.11 so Android 15/16/17 `posix_spawn(..., POSIX_SPAWN_CLOEXEC_DEFAULT)` calls succeed natively without `-EINVAL` / exit `127`
-- Automated GitHub Actions builds with versioned AnyKernel3 packaging (`IRonarc-5.10.226_<YYYYMMDD>-<version>.zip`)
+- Automated GitHub Actions builds with date-stamped AnyKernel3 packaging (`IRonarc-5.10.226_<YYYYMMDD>_gki.zip`)
 - Dynamic swap allocation for reliable Full LTO linking on CI runners
 
 ---
@@ -27,10 +28,9 @@ Custom Android 12 GKI kernel (**Linux 5.10.226**, `android12-5.10`, **KMI gen 9*
 ## Building via GitHub Actions
 
 1. Push to branch **`IRonarc`**, or go to **Actions → Build IRonarc Kernel → Run workflow**.
-2. Optional inputs:
-   - **`release_version`** (default: `v1.0`) — sets the release tag in the zip and artifact name, e.g. `IRonarc-5.10.226_20261230-v1.0.zip`
+2. Optional input:
    - **`build_modules`** (default: `false`) — also compile GKI kernel modules
-3. Download the **`IRonarc-5.10.226_<YYYYMMDD>-<version>`** artifact from the completed run.
+3. Download the **`IRonarc-5.10.226_<YYYYMMDD>_gki`** artifact from the completed run.
 
 ---
 
@@ -48,11 +48,11 @@ mkdir -p toolchain/clang-r416183b
 curl -sSL "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/tags/android-12.1.0_r1/clang-r416183b.tar.gz" \
   | tar -xz -C toolchain/clang-r416183b
 
-# Default: IRonarc-5.10.226_<YYYYMMDD>-v1.0.zip
+# Default: IRonarc-5.10.226_<YYYYMMDD>_gki.zip
 ./build_ironarc.sh
 
-# Custom version / date
-RELEASE_VERSION=v1.1 RELEASE_DATE=20261230 ./build_ironarc.sh
+# Custom date / tag override
+RELEASE_DATE=20261230 RELEASE_TAG=gki ./build_ironarc.sh
 ```
 
 ---
@@ -61,7 +61,7 @@ RELEASE_VERSION=v1.1 RELEASE_DATE=20261230 ./build_ironarc.sh
 
 1. Back up your current `boot` partition first.
 2. Extract the downloaded GitHub Actions artifact zip.
-3. Flash the inner **`IRonarc-5.10.226_<YYYYMMDD>-<version>.zip`** via recovery (TWRP / OrangeFox) or a kernel flasher app.
+3. Flash the inner **`IRonarc-5.10.226_<YYYYMMDD>_gki.zip`** via recovery (TWRP / OrangeFox) or a kernel flasher app.
 
 AnyKernel3 uses `split_boot` / `flash_boot`, so your ramdisk and root remain untouched.
 

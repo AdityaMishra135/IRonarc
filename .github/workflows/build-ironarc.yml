@@ -3,11 +3,6 @@ name: Build IRonarc Kernel
 on:
   workflow_dispatch:
     inputs:
-      release_version:
-        description: "Release version tag (e.g. v1.0, v1.1)"
-        required: false
-        default: "v1.0"
-        type: string
       build_modules:
         description: "Also compile GKI kernel modules"
         required: false
@@ -72,13 +67,10 @@ jobs:
 
       - name: Compute release metadata
         run: |
-          REL_VER="${{ inputs.release_version || 'v1.0' }}"
-          REL_VER="${REL_VER// /-}"
-          REL_VER="${REL_VER//\//-}"
           REL_DATE="$(date -u +%Y%m%d)"
-          echo "RELEASE_VERSION=${REL_VER}" >> "$GITHUB_ENV"
           echo "RELEASE_DATE=${REL_DATE}" >> "$GITHUB_ENV"
-          echo "ARTIFACT_NAME=IRonarc-5.10.226_${REL_DATE}-${REL_VER}" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=gki" >> "$GITHUB_ENV"
+          echo "ARTIFACT_NAME=IRonarc-5.10.226_${REL_DATE}_gki" >> "$GITHUB_ENV"
 
       - name: Install build dependencies
         run: |
@@ -106,8 +98,8 @@ jobs:
         env:
           BUILD_MODULES: ${{ inputs.build_modules && '1' || '0' }}
           CLANG_DIR: ${{ github.workspace }}/toolchain/clang-${{ env.CLANG_VERSION }}
-          RELEASE_VERSION: ${{ env.RELEASE_VERSION }}
           RELEASE_DATE: ${{ env.RELEASE_DATE }}
+          RELEASE_TAG: ${{ env.RELEASE_TAG }}
         run: |
           chmod +x build_ironarc.sh
           ./build_ironarc.sh

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build script for IRonarc Kernel (Linux 5.10.226-android12-9-IRonarc) by IRONHIDE
+# Build script for IRonarc Kernel (Linux 5.10.226) by IRONHIDE
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -17,12 +17,8 @@ SKIP_ANYKERNEL="${SKIP_ANYKERNEL:-0}"
 ANYKERNEL_REPO="${ANYKERNEL_REPO:-https://github.com/osm0sis/AnyKernel3.git}"
 ANYKERNEL_DIR="${ANYKERNEL_DIR:-${ROOT_DIR}/AnyKernel3}"
 CLANG_DIR="${CLANG_DIR:-}"
-RELEASE_VERSION="${RELEASE_VERSION:-v1.0}"
 RELEASE_DATE="${RELEASE_DATE:-$(date -u +%Y%m%d)}"
-
-# Sanitize version string for safe filenames
-RELEASE_VERSION="${RELEASE_VERSION// /-}"
-RELEASE_VERSION="${RELEASE_VERSION//\//-}"
+RELEASE_TAG="${RELEASE_TAG:-gki}"
 
 export ARCH=arm64
 export SUBARCH=arm64
@@ -56,7 +52,7 @@ KVERSION="$(awk -F'= *' '/^VERSION *=/ {print $2; exit}' Makefile)"
 KPATCHLEVEL="$(awk -F'= *' '/^PATCHLEVEL *=/ {print $2; exit}' Makefile)"
 KSUBLEVEL="$(awk -F'= *' '/^SUBLEVEL *=/ {print $2; exit}' Makefile)"
 FULL_VER="${KVERSION}.${KPATCHLEVEL}.${KSUBLEVEL}"
-RELEASE_ID="${KERNEL_NAME}-${FULL_VER}_${RELEASE_DATE}-${RELEASE_VERSION}"
+RELEASE_ID="${KERNEL_NAME}-${FULL_VER}_${RELEASE_DATE}_${RELEASE_TAG}"
 
 cat <<'BANNER'
 ============================================================
@@ -68,7 +64,7 @@ cat <<'BANNER'
 ============================================================
 BANNER
 echo "  Kernel      : ${KERNEL_NAME} Kernel (${FULL_VER})"
-echo "  Release     : ${RELEASE_VERSION} (${RELEASE_DATE})"
+echo "  Display     : ${RELEASE_ID}"
 echo "  Package     : ${RELEASE_ID}.zip"
 echo "  Maintainer  : ${KBUILD_BUILD_USER}@${KBUILD_BUILD_HOST}"
 echo "  Jobs        : ${JOBS}"
@@ -93,6 +89,11 @@ MAKE_FLAGS=(
 echo "[IRonarc] Applying gki_defconfig..."
 make "${MAKE_FLAGS[@]}" gki_defconfig
 
+# Write custom /proc/version display string while keeping utsname()->release KMI-safe
+mkdir -p "${OUT_DIR}/include/generated"
+printf '#define IRONARC_PROC_RELEASE "%s"\n' "${RELEASE_ID}" > "${OUT_DIR}/include/generated/ironarc_version.h"
+echo "[IRonarc] Set /proc/version release: ${RELEASE_ID}"
+
 BUILD_TARGETS=(Image Image.gz Image.lz4)
 if [[ "${BUILD_MODULES}" == "1" ]]; then
     BUILD_TARGETS+=(modules)
@@ -102,7 +103,8 @@ echo "[IRonarc] Building targets: ${BUILD_TARGETS[*]}"
 make "${MAKE_FLAGS[@]}" "${BUILD_TARGETS[@]}"
 
 KERNEL_RELEASE="$(cat "${OUT_DIR}/include/config/kernel.release")"
-echo "[IRonarc] Built kernelrelease: ${KERNEL_RELEASE}"
+echo "[IRonarc] Built uname release: ${KERNEL_RELEASE}"
+echo "[IRonarc] Built /proc/version display: ${RELEASE_ID}"
 
 BOOT_OUT="${OUT_DIR}/arch/arm64/boot"
 for img in Image Image.gz Image.lz4; do
@@ -124,7 +126,7 @@ fi
 
 if [[ -f "${ROOT_DIR}/anykernel/anykernel.sh" ]]; then
     sed \
-        -e "s#__IRONARC_VERSION__#${RELEASE_VERSION}#g" \
+        -e "s#__IRONARC_RELEASE__#${RELEASE_ID}#g" \
         -e "s#__IRONARC_DATE__#${RELEASE_DATE}#g" \
         "${ROOT_DIR}/anykernel/anykernel.sh" > "${ANYKERNEL_DIR}/anykernel.sh"
     chmod +x "${ANYKERNEL_DIR}/anykernel.sh"
@@ -142,8 +144,8 @@ ZIP_NAME="${RELEASE_ID}.zip"
 
 echo "============================================================"
 echo "  Build complete!"
-echo "  Kernel  : ${KERNEL_RELEASE}"
-echo "  Release : ${RELEASE_VERSION} (${RELEASE_DATE})"
+echo "  Display : ${RELEASE_ID}"
+echo "  uname   : ${KERNEL_RELEASE}"
 echo "  Zip     : ${DIST_DIR}/${ZIP_NAME}"
 echo "============================================================"
 ls -lh "${DIST_DIR}"

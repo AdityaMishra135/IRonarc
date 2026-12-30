@@ -5,7 +5,7 @@
 ### AnyKernel setup
 # global properties
 properties() { '
-kernel.string=IRonarc Kernel 5.10.226 | __IRONARC_VERSION__ | by IRONHIDE
+kernel.string=__IRONARC_RELEASE__ | by IRONHIDE
 do.devicecheck=0
 do.modules=0
 do.systemless=1
@@ -40,8 +40,8 @@ ui_print "  | ||  _ < (_) | | | | (_| | | | (__";
 ui_print " |___|_| \\_\\___/|_| |_|\\__,_|_|  \\___|";
 ui_print " ";
 ui_print "  IRonarc Kernel | Linux 5.10.226";
-ui_print "  Version    : 5.10.226-android12-9-IRonarc";
-ui_print "  Release    : __IRONARC_VERSION__ (__IRONARC_DATE__)";
+ui_print "  Version    : __IRONARC_RELEASE__";
+ui_print "  Date       : __IRONARC_DATE__";
 ui_print "  Maintainer : IRONHIDE";
 ui_print " ";
 

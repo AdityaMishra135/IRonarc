@@ -6,11 +6,19 @@
 #include <linux/seq_file.h>
 #include <linux/utsname.h>
 
+#if defined(__has_include) && __has_include(<generated/ironarc_version.h>)
+#include <generated/ironarc_version.h>
+#endif
+
+#ifndef IRONARC_PROC_RELEASE
+#define IRONARC_PROC_RELEASE utsname()->release
+#endif
+
 static int version_proc_show(struct seq_file *m, void *v)
 {
 	seq_printf(m, linux_proc_banner,
 		utsname()->sysname,
-		utsname()->release,
+		IRONARC_PROC_RELEASE,
 		utsname()->version);
 	return 0;
 }
