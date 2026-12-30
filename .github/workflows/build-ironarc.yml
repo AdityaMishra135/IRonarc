@@ -18,7 +18,7 @@ on:
       - "**.md"
 
 permissions:
-  contents: read
+  contents: write
 
 env:
   CLANG_VERSION: r416183b
@@ -113,6 +113,70 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.ARTIFACT_NAME }}
-          path: out/dist/*
+          path: out/dist/${{ env.ARTIFACT_NAME }}.zip
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish GitHub Release (kernel zip only)
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ZIP_PATH="out/dist/${ARTIFACT_NAME}.zip"
+          test -f "$ZIP_PATH"
+          SHA256="$(sha256sum "$ZIP_PATH" | awk '{print $1}')"
+          TAG="${ARTIFACT_NAME}"
+          REL_DATE_FMT="${RELEASE_DATE:0:4}-${RELEASE_DATE:4:2}-${RELEASE_DATE:6:2}"
+          NOTES_FILE="$(mktemp)"
+          cat > "$NOTES_FILE" <<EOF
+          ## IRonarc Kernel — Linux 5.10.276 (${REL_DATE_FMT})
+
+          - **Display (\`/proc/version\`):** \`${ARTIFACT_NAME}\`
+          - **Kernel (\`uname -r\`):** \`5.10.276-android12-9-IRonarc\` (KMI gen \`9\`)
+          - **Package:** \`${ARTIFACT_NAME}.zip\`
+          - **SHA-256:** \`${SHA256}\`
+          - **Maintainer:** \`IRONHIDE@IRonarc\`
+
+          ---
+
+          ### Current Changelog
+          - Added **Baseband Guard (BBG)** anti-format protection for modem / EFS / persist partitions (\`CONFIG_BBG=y\`; \`BBG_BLOCK_BOOT\` and \`BBG_BLOCK_RECOVERY\` kept off for safe flashing)
+          - Added **TCP BBR + \`fq\` default qdisc** (keeping \`cubic\` available) and **CAKE** qdisc (\`CONFIG_NET_SCH_CAKE=y\`)
+          - Added **TTL / HL** mangling targets (\`CONFIG_IP_NF_TARGET_TTL=y\`, \`CONFIG_NETFILTER_XT_TARGET_HL=y\`) and **IPSet** (\`CONFIG_IP_SET=y\`, \`HASH_IP\`, \`HASH_NET\`)
+          - Added balanced battery tweaks: \`CONFIG_WQ_POWER_EFFICIENT_DEFAULT=y\`, **TEO** cpuidle governor default (\`.rating = 21\`), \`CONFIG_PM_WAKELOCKS_GC=y\`, and opt-in wakelock blocker (\`/sys/power/ironarc_wl_blocker\`, empty by default)
+          - Updated **KernelSU-Next** \`dev-susfs\` pin to \`3eb37b1\` with automatic branch fallback after upstream rebase
+          - Added missing \`SUSFS_LOGI_RL\` / \`SUSFS_LOGE_RL\` no-op stubs in \`fs/susfs.c\` when logging is disabled
+          - Automated **GitHub Release** publishing with **only the AnyKernel3 kernel zip** attached
+
+          ### Previous Changelog
+          - Upgraded base from Linux \`5.10.226\` (\`android12-5.10-2024-11_r3\`) to **\`5.10.276\`** (\`android12-5.10-lts\`, KMI gen \`9\`) with native \`CLOSE_RANGE_CLOEXEC\`
+          - Integrated built-in **KernelSU-Next** (\`dev-susfs\`, \`v3.4.2\` / \`33787\`) + **SUSFS \`v2.4.0\`** (KMI-safe; fixed 3-arg \`ksu_handle_sys_read\` signature and \`fs/stat.c\` hunk)
+          - Added custom \`/proc/version\` display (\`IRonarc-5.10.276_<YYYYMMDD>_gki\`) while keeping \`uname -r\` KMI-safe for Android/BPF/netd/modules
+          - Backported \`CLOSE_RANGE_CLOEXEC\` in \`5.10.226\` for Android 15/16/17 \`posix_spawn\` compatibility
+          - Polished branding, clean AnyKernel3 flash banner, and dynamic Full LTO CI swap allocation
+
+          ---
+
+          ### Flashing
+          1. Back up your current \`boot\` partition first.
+          2. Flash **\`${ARTIFACT_NAME}.zip\`** via recovery (TWRP / OrangeFox) or a kernel flasher app.
+          3. Install the matching **KernelSU-Next Manager** APK (and optionally the \`susfs4ksu\` userspace module for SUSFS controls).
+
+          ---
+
+          ### Credits
+          - **IRONHIDE** — Maintainer & builder
+          - **Sky Aosp Devs** — Base credit
+          - \`android.googlesource.com/kernel/common\` (\`android12-5.10-lts\`)
+          - \`KernelSU-Next\` / \`pershoot/KernelSU-Next\` · \`susfs4ksu\` (\`simonpunk\`) · \`Baseband-guard\` (\`vc-teahouse\`) · \`AnyKernel3\` (\`osm0sis\`)
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP_PATH" --clobber
+            gh release edit "$TAG" --title "IRonarc 5.10.276 (${REL_DATE_FMT})" --notes-file "$NOTES_FILE"
+          else
+            gh release create "$TAG" "$ZIP_PATH" \
+              --target "${{ github.sha }}" \
+              --title "IRonarc 5.10.276 (${REL_DATE_FMT})" \
+              --notes-file "$NOTES_FILE"
+          fi
+          rm -f "$NOTES_FILE"

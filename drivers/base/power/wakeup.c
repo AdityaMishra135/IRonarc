@@ -610,6 +610,42 @@ static void wakeup_source_activate(struct wakeup_source *ws)
 	trace_wakeup_source_activate(ws->name, cec);
 }
 
+/*
+ * Opt-in wakelock blocker (empty by default; zero struct layout / KMI change).
+ * Configure via /sys/power/ironarc_wl_blocker using ';' separated exact names.
+ */
+static DEFINE_SPINLOCK(ironarc_wl_lock);
+static char ironarc_wl_list[512];
+static bool ironarc_wl_active;
+
+static bool ironarc_wl_is_blocked(const char *name)
+{
+	const char *p, *sep;
+	size_t nlen, tlen;
+	unsigned long flags;
+	bool blocked = false;
+
+	if (likely(!READ_ONCE(ironarc_wl_active)) || !name || !name[0])
+		return false;
+
+	nlen = strlen(name);
+	spin_lock_irqsave(&ironarc_wl_lock, flags);
+	p = ironarc_wl_list;
+	while (*p) {
+		sep = strchr(p, ';');
+		tlen = sep ? (size_t)(sep - p) : strlen(p);
+		if (tlen == nlen && !memcmp(p, name, nlen)) {
+			blocked = true;
+			break;
+		}
+		if (!sep)
+			break;
+		p = sep + 1;
+	}
+	spin_unlock_irqrestore(&ironarc_wl_lock, flags);
+	return blocked;
+}
+
 /**
  * wakeup_source_report_event - Report wakeup event using the given source.
  * @ws: Wakeup source to report the event for.
@@ -617,6 +653,9 @@ static void wakeup_source_activate(struct wakeup_source *ws)
  */
 static void wakeup_source_report_event(struct wakeup_source *ws, bool hard)
 {
+	if (ironarc_wl_is_blocked(ws->name))
+		return;
+
 	ws->event_count++;
 	/* This is racy, but the counter is approximate anyway. */
 	if (events_check_enabled)
@@ -1261,3 +1300,48 @@ static int __init wakeup_sources_debugfs_init(void)
 }
 
 postcore_initcall(wakeup_sources_debugfs_init);
+
+static ssize_t ironarc_wl_blocker_show(struct kobject *kobj,
+				       struct kobj_attribute *attr, char *buf)
+{
+	unsigned long flags;
+	ssize_t len;
+
+	spin_lock_irqsave(&ironarc_wl_lock, flags);
+	len = scnprintf(buf, PAGE_SIZE, "%s\n", ironarc_wl_list);
+	spin_unlock_irqrestore(&ironarc_wl_lock, flags);
+	return len;
+}
+
+static ssize_t ironarc_wl_blocker_store(struct kobject *kobj,
+					struct kobj_attribute *attr,
+					const char *buf, size_t count)
+{
+	char tmp[sizeof(ironarc_wl_list)];
+	char *trimmed;
+	size_t copy_len;
+	unsigned long flags;
+
+	copy_len = min(count, sizeof(tmp) - 1);
+	memcpy(tmp, buf, copy_len);
+	tmp[copy_len] = '\0';
+	trimmed = strim(tmp);
+
+	if (!strcmp(trimmed, "none"))
+		trimmed[0] = '\0';
+
+	spin_lock_irqsave(&ironarc_wl_lock, flags);
+	strscpy(ironarc_wl_list, trimmed, sizeof(ironarc_wl_list));
+	WRITE_ONCE(ironarc_wl_active, ironarc_wl_list[0] != '\0');
+	spin_unlock_irqrestore(&ironarc_wl_lock, flags);
+	return count;
+}
+
+static struct kobj_attribute ironarc_wl_blocker_attr =
+	__ATTR_RW(ironarc_wl_blocker);
+
+static int __init ironarc_wl_blocker_init(void)
+{
+	return sysfs_create_file(power_kobj, &ironarc_wl_blocker_attr.attr);
+}
+late_initcall(ironarc_wl_blocker_init);

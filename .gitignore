@@ -165,3 +165,7 @@ sphinx_*/
 # Build-time KernelSU-Next checkout and symlink
 /KernelSU-Next/
 /drivers/kernelsu
+
+# Build-time Baseband-guard checkout and symlink
+/Baseband-guard/
+/security/baseband-guard

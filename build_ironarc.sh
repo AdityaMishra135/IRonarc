@@ -18,9 +18,13 @@ ANYKERNEL_REPO="${ANYKERNEL_REPO:-https://github.com/osm0sis/AnyKernel3.git}"
 ANYKERNEL_DIR="${ANYKERNEL_DIR:-${ROOT_DIR}/AnyKernel3}"
 KSUN_REPO="${KSUN_REPO:-https://github.com/pershoot/KernelSU-Next.git}"
 KSUN_BRANCH="${KSUN_BRANCH:-dev-susfs}"
-KSUN_COMMIT="${KSUN_COMMIT:-f2402dfda086f6bc08e1a6911ec737cc093c3ff5}"
+KSUN_COMMIT="${KSUN_COMMIT:-3eb37b1053d05cad7d2fc1e03b37a46eb6724935}"
 KSUN_DIR="${KSUN_DIR:-${ROOT_DIR}/KernelSU-Next}"
 ENABLE_KSUN="${ENABLE_KSUN:-1}"
+BBG_REPO="${BBG_REPO:-https://github.com/vc-teahouse/Baseband-guard.git}"
+BBG_COMMIT="${BBG_COMMIT:-48d9fdea643bcb41d204541400e9d8656b97a54f}"
+BBG_DIR="${BBG_DIR:-${ROOT_DIR}/Baseband-guard}"
+ENABLE_BBG="${ENABLE_BBG:-1}"
 CLANG_DIR="${CLANG_DIR:-}"
 RELEASE_DATE="${RELEASE_DATE:-$(date -u +%Y%m%d)}"
 RELEASE_TAG="${RELEASE_TAG:-gki}"
@@ -54,10 +58,34 @@ if [[ "${ENABLE_KSUN}" == "1" ]]; then
     if ! git -C "${KSUN_DIR}" cat-file -e "${KSUN_COMMIT}^{commit}" 2>/dev/null; then
         git -C "${KSUN_DIR}" fetch --tags origin "${KSUN_BRANCH}"
     fi
-    git -C "${KSUN_DIR}" checkout -f -B "${KSUN_BRANCH}" "${KSUN_COMMIT}"
+    if git -C "${KSUN_DIR}" cat-file -e "${KSUN_COMMIT}^{commit}" 2>/dev/null; then
+        git -C "${KSUN_DIR}" checkout -f -B "${KSUN_BRANCH}" "${KSUN_COMMIT}"
+    else
+        echo "[IRonarc] WARN: pinned commit ${KSUN_COMMIT} not found (upstream rebased?); using origin/${KSUN_BRANCH}"
+        git -C "${KSUN_DIR}" checkout -f -B "${KSUN_BRANCH}" "origin/${KSUN_BRANCH}"
+    fi
     KSUN_REL="$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "${KSUN_DIR}/kernel" "${ROOT_DIR}/drivers")"
     ln -sfn "${KSUN_REL}" "${ROOT_DIR}/drivers/kernelsu"
     echo "[IRonarc] KernelSU-Next ready at $(git -C "${KSUN_DIR}" rev-parse --short HEAD) (${KSUN_BRANCH})"
+fi
+
+if [[ "${ENABLE_BBG}" == "1" ]]; then
+    if [[ ! -d "${BBG_DIR}/.git" ]]; then
+        echo "[IRonarc] Cloning Baseband-guard from ${BBG_REPO}..."
+        git clone "${BBG_REPO}" "${BBG_DIR}"
+    fi
+    if ! git -C "${BBG_DIR}" cat-file -e "${BBG_COMMIT}^{commit}" 2>/dev/null; then
+        git -C "${BBG_DIR}" fetch origin main || true
+    fi
+    if git -C "${BBG_DIR}" cat-file -e "${BBG_COMMIT}^{commit}" 2>/dev/null; then
+        git -C "${BBG_DIR}" checkout -f "${BBG_COMMIT}"
+    else
+        echo "[IRonarc] WARN: pinned BBG commit ${BBG_COMMIT} not found; using origin/main"
+        git -C "${BBG_DIR}" checkout -f origin/main
+    fi
+    BBG_REL="$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "${BBG_DIR}" "${ROOT_DIR}/security")"
+    ln -sfn "${BBG_REL}" "${ROOT_DIR}/security/baseband-guard"
+    echo "[IRonarc] Baseband-guard ready at $(git -C "${BBG_DIR}" rev-parse --short HEAD)"
 fi
 
 if [[ "${CLEAN}" == "1" ]]; then
@@ -87,6 +115,7 @@ echo "  Display     : ${RELEASE_ID}"
 echo "  Package     : ${RELEASE_ID}.zip"
 echo "  Maintainer  : ${KBUILD_BUILD_USER}@${KBUILD_BUILD_HOST}"
 echo "  KSUN+SUSFS  : ${ENABLE_KSUN} (${KSUN_BRANCH}@${KSUN_COMMIT:0:7})"
+echo "  BBG         : ${ENABLE_BBG} (${BBG_COMMIT:0:7})"
 echo "  Jobs        : ${JOBS}"
 echo "  Clang       : $(clang --version | head -n 1)"
 echo "  Out dir     : ${OUT_DIR}"
